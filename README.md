@@ -4,9 +4,11 @@ Keep track of your university applications in one page. Search for a university 
 
 **About the chance estimate:** it only uses your scores and the acceptance rate (where your SAT falls in the middle 50% of admitted students, and whether you meet the IELTS minimum). Grades, essays and activities are not counted. Schools under 15% acceptance are always a Reach. The figures in `universities.js` are approximate; check the official site and edit them in the app.
 
+**Try it:** https://pofshhhh.github.io/UApplication-Tracker/
+
 ## Use it
 
-Open `index.html` in a browser (double-click works, no server or install needed).
+Use the link above, or download the repo and open `index.html` in a browser (no server or install needed).
 
 - **Dashboard**: a grid of every university and what it needs (personal statement, scholarship, letters, tests…), deadlines in the next 60 days with a countdown (red = 14 days or less), and deadlines that passed without being ticked.
 - **Universities**: search and filter, click a card to edit. Each requirement has **Yes / No** (does this university ask for it?) and **Done**. Add your own requirements too.
