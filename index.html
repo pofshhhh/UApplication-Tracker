@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UApplication Tracker</title>
+<style>
+  :root { --bg:#f6f5f1; --card:#fff; --ink:#1d1d1f; --mute:#6b6b70; --line:#e3e1da; --accent:#2f5d50;
+          --red:#c0392b; --redbg:#fdecea; --amber:#9a6b00; --amberbg:#fff4d6; --green:#2e7d4f; --greenbg:#e6f4ec; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--accent); color:#fff; padding:14px 20px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  header h1 { font-size:19px; margin:0 auto 0 0; }
+  header button, header label { background:rgba(255,255,255,.15); color:#fff; border:0; border-radius:6px; padding:6px 10px; cursor:pointer; font:inherit; font-size:13px; }
+  nav { display:flex; gap:4px; padding:0 16px; background:#fff; border-bottom:1px solid var(--line); overflow-x:auto; scrollbar-width:none; }
+  nav a { padding:12px 14px; color:var(--mute); text-decoration:none; border-bottom:3px solid transparent; white-space:nowrap; }
+  nav a.on { color:var(--accent); border-color:var(--accent); font-weight:600; }
+  main { max-width:1150px; margin:0 auto; padding:20px 16px 60px; }
+  h2 { font-size:17px; margin:26px 0 10px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+  .stat, .card, .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .stat b { display:block; font-size:26px; }
+  .stat span { color:var(--mute); font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:12px; }
+  .card { cursor:pointer; transition:box-shadow .15s; }
+  .card:hover, .card:focus-visible { box-shadow:0 2px 10px rgba(0,0,0,.08); outline:none; }
+  .card h3 { margin:0 0 2px; font-size:16px; }
+  .mute { color:var(--mute); font-size:13px; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:8px; }
+  .chip { display:inline-block; padding:2px 8px; border-radius:99px; font-size:12px; background:#eeece6; color:var(--ink); white-space:nowrap; }
+  .chip.red { background:var(--redbg); color:var(--red); font-weight:600; }
+  .chip.amber { background:var(--amberbg); color:var(--amber); }
+  .chip.ok { background:var(--greenbg); color:var(--green); }
+  .chip.past { background:#eee; color:#999; }
+  .chip.Reach { background:#f3e8ff; color:#6b2fa3; } .chip.Target { background:#e3efff; color:#1f5aa6; } .chip.Safety { background:var(--greenbg); color:var(--green); }
+  .bar { height:6px; background:#eeece6; border-radius:3px; overflow:hidden; margin-top:8px; }
+  .bar i { display:block; height:100%; background:var(--accent); }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; align-items:center; }
+  input, select, textarea { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); }
+  textarea { width:100%; min-height:60px; resize:vertical; }
+  button.primary { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:7px 14px; font:inherit; cursor:pointer; }
+  button.link { background:none; border:0; color:var(--red); cursor:pointer; font:inherit; font-size:13px; }
+  .scroll { overflow-x:auto; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  table { width:100%; border-collapse:collapse; background:#fff; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; font-size:14px; }
+  th { background:#faf9f6; font-size:12px; color:var(--mute); font-weight:600; }
+  tr.done td { color:#aaa; }
+  .matrix td, .matrix th { text-align:center; white-space:nowrap; vertical-align:middle; }
+  .matrix td:first-child, .matrix th:first-child { text-align:left; position:sticky; left:0; background:inherit; }
+  .matrix tbody tr { cursor:pointer; background:#fff; } .matrix tbody tr:hover { background:#faf9f6; }
+  .m { display:inline-block; width:26px; height:26px; line-height:26px; border-radius:50%; font-weight:700; text-align:center; }
+  .m.done { background:var(--greenbg); color:var(--green); } .m.todo { background:var(--amberbg); color:var(--amber); }
+  .m.no { color:#bbb; } .m.unset { color:#bbb; border:1px dashed #ccc; line-height:24px; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; margin-top:8px; font-size:13px; color:var(--mute); align-items:center; }
+  .list > div { display:flex; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .list > div:last-child { border:0; }
+  .grow { flex:1; min-width:160px; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .seg button { border:0; background:#fff; padding:4px 12px; font:inherit; font-size:13px; cursor:pointer; color:var(--mute); }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button.on.yes { background:var(--accent); color:#fff; } .seg button.on.no { background:#888; color:#fff; }
+  .donebox { display:flex; gap:5px; align-items:center; font-size:13px; min-width:64px; }
+  .donebox:has(input:disabled) { opacity:.35; }
+  dialog { width:min(820px,96vw); max-height:92vh; border:0; border-radius:12px; padding:0; }
+  dialog::backdrop { background:rgba(0,0,0,.4); }
+  .dlg-head { position:sticky; top:0; background:#fff; padding:14px 18px; border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:center; z-index:1; }
+  .dlg-head input { font-size:18px; font-weight:600; flex:1; min-width:0; }
+  .dlg-body { padding:6px 18px 20px; }
+  .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px 14px; }
+  .fields label, .full { display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--mute); }
+  .full { margin-top:10px; }
+  .empty { color:var(--mute); padding:12px 0; }
+  .result { display:flex; width:100%; gap:10px; align-items:center; text-align:left; background:#fff; border:0; border-bottom:1px solid var(--line); padding:10px 4px; font:inherit; cursor:pointer; }
+  .result:hover, .result:focus-visible { background:#faf9f6; outline:none; }
+  .result small { color:var(--mute); }
+  .profile { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:16px; }
+  .profile input { width:90px; }
+  .chance { background:#faf9f6; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-top:12px; }
+  .chance ul { margin:6px 0 0; padding-left:18px; font-size:13px; color:var(--mute); }
+  .hero { text-align:center; padding:60px 20px; }
+  .hero h2 { font-size:22px; }
+  @media (max-width:600px) { .dl th:nth-child(5), .dl td:nth-child(5) { display:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎓 UApplication Tracker</h1>
+  <span id="today" style="color:#d7e6e0;font-size:13px"></span>
+  <button id="export" title="Download a backup file">Export</button>
+  <label title="Load a backup file">Import<input id="import" type="file" accept=".json" hidden></label>
+  <button id="reset" title="Delete everything">Clear all</button>
+</header>
+<nav id="tabs"><a href="#dashboard">Dashboard</a><a href="#universities">Universities</a><a href="#deadlines">Deadlines</a></nav>
+<main id="view"></main>
+<dialog id="dlg"></dialog>
+
+<script src="universities.js"></script>
+<script>
+const KEY = 'uapplication-tracker-v2';
+const STATUSES = ['Not started','In progress','Submitted','Interview','Accepted','Waitlisted','Rejected','Withdrawn'];
+const TIERS = ['Reach','Target','Safety'];
+const ROUNDS = ['','Early Decision','Early Action','Restrictive Early Action','Regular Decision','Rolling','Round 1','Round 2','Other'];
+// Every new university starts with these; Yes/No stays unanswered until you set it.
+const REQUIREMENTS = ['Application form','Application fee','Personal statement','Supplemental essays','Recommendation letters',
+  'Transcript','SAT / ACT','English test (TOEFL / IELTS)','Interview','Portfolio','Scholarship / financial aid'];
+const SHORT = {'Application form':'Form','Application fee':'Fee','Personal statement':'Personal statement','Supplemental essays':'Supp. essays',
+  'Recommendation letters':'Rec letters','Transcript':'Transcript','SAT / ACT':'SAT/ACT','English test (TOEFL / IELTS)':'TOEFL/IELTS',
+  'Interview':'Interview','Portfolio':'Portfolio','Scholarship / financial aid':'Scholarship'};
+
+let S = load();
+let openId = null;
+const views = { filter: { q:'', tier:'', status:'' }, showPast: false };
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.universities)) return s; } catch {}
+  return { universities: [], deadlines: [] };
+}
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const midnight = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const daysLeft = iso => Math.round((new Date(iso + 'T00:00') - midnight()) / 864e5);
+const fmt = iso => new Date(iso + 'T00:00').toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'});
+const byDate = (a, b) => a.date.localeCompare(b.date);
+const uni = id => S.universities.find(u => u.id === id);
+const uniName = d => uni(d.uni)?.name || d.label || '—';
+const nextDl = u => S.deadlines.filter(d => d.uni === u.id && !d.done && daysLeft(d.date) >= 0).sort(byDate)[0];
+const needed = u => u.checklist.filter(c => c.required === true);
+const progress = u => { const n = needed(u).length; return n ? Math.round(100 * needed(u).filter(c => c.done).length / n) : 0; };
+const opts = (list, cur) => list.map(x => `<option value="${esc(x)}"${x === cur ? ' selected' : ''}>${esc(x || '—')}</option>`).join('');
+// Only http(s) links; bare domains like "harvard.edu" get https:// added.
+const href = s => /^https?:\/\//i.test(s) ? s : /^[\w.-]+\.[a-z]{2,}(\/\S*)?$/i.test(s) ? 'https://' + s : '';
+
+const LIST = window.UNIVERSITY_LIST || [];
+S.profile ||= { sat: null, ielts: null };
+
+// Rough admission estimate from the admit rate and where your scores sit. Deliberately simple and explained in the UI.
+function chance(u, p = S.profile) {
+  const why = [];
+  if (p.ielts != null && u.ieltsMin != null && p.ielts < u.ieltsMin)
+    return { pct: 0, tier: 'Reach', label: 'Below IELTS minimum', why: [`Needs IELTS ${u.ieltsMin}; you have ${p.ielts}. Raise your score first.`] };
+  if (p.ielts != null && u.ieltsMin != null) why.push(`IELTS ${p.ielts} meets the ${u.ieltsMin} minimum.`);
+  else if (u.ieltsMin != null) why.push(`Needs IELTS ${u.ieltsMin}. Add your IELTS score above.`);
+  let f = 1, pos = null;
+  if (u.sat25 && u.sat75 && p.sat != null) {
+    const range = `middle 50% of admitted students: ${u.sat25}–${u.sat75}`;
+    if (p.sat >= u.sat75) { f = 2; pos = 'above'; }
+    else if (p.sat >= u.sat25) { f = 0.75 + 1.25 * (p.sat - u.sat25) / (u.sat75 - u.sat25); pos = 'inside'; }
+    else if (p.sat >= u.sat25 - 60) { f = 0.5; pos = 'just below'; }
+    else { f = 0.2; pos = 'well below'; }
+    why.push(`SAT ${p.sat} is ${pos} the ${range}.`);
+  } else if (u.sat25 && u.sat75) why.push('Add your SAT score above for a better estimate.');
+  else why.push('No SAT range for this university (test-blind or not used), so SAT is not counted.');
+  if (u.admitRate == null) {
+    const label = pos ? `SAT ${pos === 'inside' ? 'in' : pos} range` : 'Need acceptance rate';
+    return { pct: null, tier: f < 0.75 ? 'Reach' : null, label, why: [...why, 'Add the acceptance rate to get a % estimate.'] };
+  }
+  const pct = Math.min(90, u.admitRate * f);
+  // Under ~15% admit rate a school is a reach for everyone, whatever the scores.
+  const tier = u.admitRate < 15 || pct < 20 ? 'Reach' : pct < 60 ? 'Target' : 'Safety';
+  why.unshift(`Acceptance rate about ${u.admitRate}% (all applicants; international rates are often lower).`);
+  return { pct, tier, label: `~${pct < 1 ? '<1' : Math.round(pct)}%`, why };
+}
+const chanceChip = u => { const c = chance(u); return `<span class="chip ${c.tier || ''}" title="${esc(c.why.join(' '))}">${esc(c.label)}${c.tier && c.pct != null ? ' · ' + c.tier : ''}</span>`; };
+
+const profileBar = () => `<div class="profile panel"><b>My scores</b>
+  <label class="mute">SAT <input type="number" min="400" max="1600" step="10" data-p="sat" value="${esc(S.profile.sat ?? '')}" placeholder="e.g. 1450"></label>
+  <label class="mute">IELTS <input type="number" min="0" max="9" step="0.5" data-p="ielts" value="${esc(S.profile.ielts ?? '')}" placeholder="e.g. 7.0"></label>
+  <span class="mute">Used to estimate your chances. Estimates only use scores + acceptance rate — grades, essays and activities matter a lot too.</span></div>`;
+
+function newUni(hit, typedName) {
+  const [name, country, website, admitRate, sat25, sat75, ieltsMin] = hit || [typedName, '', '', null, null, null, null];
+  // Common App (US) and UCAS (UK) always ask for an essay and a reference; everything else starts undecided.
+  const yes = new Set(['Application form', 'Transcript',
+    ...(country === 'United States' ? ['Application fee', 'Personal statement', 'Recommendation letters'] : []),
+    ...(country === 'United Kingdom' ? ['Personal statement', 'Recommendation letters', 'English test (TOEFL / IELTS)'] : [])]);
+  const u = { id: 'u' + Date.now(), name, country, website, admitRate, sat25, sat75, ieltsMin, program: '', round: '',
+    status: 'Not started', notes: '', checklist: REQUIREMENTS.map(text => ({ text, required: yes.has(text) || null, done: false })) };
+  u.tier = chance(u).tier || 'Target';
+  return u;
+}
+
+function openSearch() {
+  openId = null;
+  dlg.innerHTML = `<div class="dlg-head"><input id="search" placeholder="Search a university or country — e.g. Harvard, Oxford, Korea" aria-label="Search universities" autocomplete="off">
+    <button class="primary" data-act="close">Cancel</button></div><div class="dlg-body" id="results"></div>`;
+  if (!dlg.open) dlg.showModal();
+  showResults('');
+  document.getElementById('search').focus();
+}
+function showResults(q) {
+  const s = q.trim().toLowerCase(), added = new Set(S.universities.map(u => u.name));
+  const hits = LIST.map((h, i) => [h, i]).filter(([h]) => !s || (h[0] + ' ' + h[1]).toLowerCase().includes(s)).slice(0, 40);
+  const stat = h => [h[3] != null && `${h[3]}% accepted`, h[4] && `SAT ${h[4]}–${h[5]}`, h[6] && `IELTS ${h[6]}+`].filter(Boolean).join(' · ');
+  document.getElementById('results').innerHTML =
+    hits.map(([h, i]) => `<button class="result" data-act="pick" data-i="${i}"><span class="grow"><b>${esc(h[0])}</b><br><small>${esc(h[1])}${stat(h) ? ' · ' + esc(stat(h)) : ''}</small></span>${added.has(h[0]) ? '<span class="chip ok">added</span>' : ''}</button>`).join('')
+    + (s && !hits.length ? '<p class="empty">Not in the list.</p>' : '')
+    + (s && !LIST.some(h => h[0].toLowerCase() === s) ? `<button class="result" data-act="pick-new"><span class="grow"><b>+ Add “${esc(q.trim())}” as a new university</b><br><small>fill in its details yourself</small></span></button>` : '');
+}
+
+function chip(d) {
+  if (d.done) return '<span class="chip ok">Done</span>';
+  const n = daysLeft(d.date);
+  if (n < 0) return '<span class="chip past">Passed</span>';
+  const cls = n <= 14 ? 'red' : n <= 30 ? 'amber' : '';
+  return `<span class="chip ${cls}">${n === 0 ? 'TODAY' : n === 1 ? 'Tomorrow' : n + ' days'}</span>`;
+}
+
+function mark(c) {
+  if (!c) return '';
+  if (c.required === false) return '<span class="m no" title="Not required">—</span>';
+  if (c.required !== true) return '<span class="m unset" title="Not decided yet">?</span>';
+  return c.done ? '<span class="m done" title="Done">✓</span>' : '<span class="m todo" title="Required, to do">!</span>';
+}
+
+const hero = () => `<div class="hero"><h2>Track every university application in one place</h2>
+  <p class="mute">Add a university, say which requirements it asks for (personal statement, scholarship, letters…),<br>add its deadlines, and tick things off as you finish them.</p>
+  <button class="primary" data-act="add-uni">+ Add your first university</button></div>`;
+
+// ---------- pages ----------
+const pages = {
+  dashboard() {
+    const us = S.universities;
+    if (!us.length) return hero();
+    const open = S.deadlines.filter(d => !d.done);
+    const soon = open.filter(d => daysLeft(d.date) >= 0 && daysLeft(d.date) <= 60).sort(byDate);
+    const missed = open.filter(d => daysLeft(d.date) < 0).sort(byDate);
+    const next = open.filter(d => daysLeft(d.date) >= 0).sort(byDate)[0];
+    const todo = us.reduce((n, u) => n + needed(u).filter(c => !c.done).length, 0);
+    return profileBar() + `
+      <div class="stats">
+        <div class="stat"><b>${us.length}</b><span>universities</span></div>
+        <div class="stat"><b>${us.filter(u => ['Submitted','Interview','Accepted','Waitlisted','Rejected'].includes(u.status)).length}</b><span>submitted</span></div>
+        <div class="stat"><b>${us.filter(u => u.status === 'Accepted').length}</b><span>accepted</span></div>
+        <div class="stat"><b>${todo}</b><span>requirements left to do</span></div>
+        <div class="stat"><b>${next ? daysLeft(next.date) + 'd' : '—'}</b><span>${next ? esc(uniName(next)) + ' · ' + esc(next.what) : 'no upcoming deadline'}</span></div>
+      </div>
+      <div class="toolbar" style="margin:26px 0 10px"><h2 style="margin:0;flex:1">What each university needs</h2>
+        <button class="primary" data-act="add-uni">+ Add university</button></div>
+      <div class="scroll"><table class="matrix"><thead><tr><th>University</th><th>Chance</th>${REQUIREMENTS.map(r => `<th>${esc(SHORT[r])}</th>`).join('')}<th>Next deadline</th></tr></thead><tbody>
+        ${us.map(u => { const d = nextDl(u); return `<tr data-open="${esc(u.id)}" tabindex="0"><td><b>${esc(u.name)}</b><div class="mute">${esc(u.status)} · ${progress(u)}% done</div></td>
+          <td>${chanceChip(u)}</td>${REQUIREMENTS.map(r => `<td>${mark(u.checklist.find(c => c.text === r))}</td>`).join('')}
+          <td>${d ? chip(d) + `<div class="mute">${fmt(d.date)}</div>` : '<span class="mute">—</span>'}</td></tr>`; }).join('')}
+      </tbody></table></div>
+      <div class="legend"><span><span class="m done">✓</span> done</span><span><span class="m todo">!</span> required, to do</span>
+        <span><span class="m no">—</span> not required</span><span><span class="m unset">?</span> not decided yet</span><span>Click a row to edit.</span></div>
+      <h2>Coming up (next 60 days)</h2>
+      ${dlTable(soon, 'Nothing due in the next 60 days. Add deadlines on each university or in the Deadlines tab.')}
+      ${missed.length ? `<h2>Passed but not marked done</h2>${dlTable(missed)}` : ''}`;
+  },
+  universities() {
+    if (!S.universities.length) return hero();
+    const f = views.filter, q = f.q.toLowerCase();
+    const list = S.universities.filter(u => (!q || (u.name + u.country + u.program).toLowerCase().includes(q)) &&
+      (!f.tier || u.tier === f.tier) && (!f.status || u.status === f.status));
+    return profileBar() + `
+      <div class="toolbar">
+        <input id="q" placeholder="Search…" value="${esc(f.q)}" aria-label="Search">
+        <select id="ft" aria-label="Tier"><option value="">All tiers</option>${opts(TIERS, f.tier)}</select>
+        <select id="fs" aria-label="Status"><option value="">Any status</option>${opts(STATUSES, f.status)}</select>
+        <button class="primary" data-act="add-uni">+ Add university</button>
+      </div>
+      <div class="grid">${list.map(card).join('') || '<p class="empty">No universities match.</p>'}</div>`;
+  },
+  deadlines() {
+    const all = views.showPast ? S.deadlines : S.deadlines.filter(d => !d.done && daysLeft(d.date) >= 0);
+    return `
+      <form id="dl-form" class="toolbar panel">
+        <input type="date" name="date" required aria-label="Date">
+        <input name="what" placeholder="What is due? (e.g. Early Decision deadline)" required style="flex:1;min-width:200px" aria-label="What">
+        <select name="uni" aria-label="University"><option value="">Other (test, scholarship…)</option>${S.universities.map(u => `<option value="${esc(u.id)}">${esc(u.name)}</option>`).join('')}</select>
+        <input name="label" placeholder="Name if Other (e.g. SAT)" aria-label="Name if other">
+        <button class="primary">Add deadline</button>
+      </form>
+      <label class="mute"><input type="checkbox" id="showpast" ${views.showPast ? 'checked' : ''}> show passed & done</label>
+      <div style="margin-top:10px">${dlTable(all.sort(byDate), 'No upcoming deadlines yet.', true)}</div>`;
+  },
+};
+
+function card(u) {
+  const d = nextDl(u), p = progress(u), n = needed(u).length, unset = u.checklist.filter(c => c.required == null).length;
+  return `<div class="card" tabindex="0" data-open="${esc(u.id)}">
+    <h3>${esc(u.name)}</h3><div class="mute">${esc([u.country, u.program].filter(Boolean).join(' · '))}</div>
+    <div class="row"><span class="chip ${esc(u.tier)}">${esc(u.tier)}</span><span class="chip">${esc(u.status)}</span>${u.round ? `<span class="chip">${esc(u.round)}</span>` : ''}</div>
+    <div class="row"><span class="mute">Chance:</span> ${chanceChip(u)}</div>
+    <div class="row">${d ? `${chip(d)} <span class="mute">${fmt(d.date)} — ${esc(d.what)}</span>` : '<span class="mute">No upcoming deadline</span>'}</div>
+    <div class="bar" title="${p}% of required items done"><i style="width:${p}%"></i></div>
+    <div class="mute" style="font-size:12px">${needed(u).filter(c => c.done).length}/${n} required items done${unset ? ` · ${unset} not decided` : ''}</div>
+  </div>`;
+}
+
+function dlTable(list, empty = '', editable = false) {
+  if (!list.length) return `<p class="empty">${empty}</p>`;
+  return `<div class="scroll"><table class="dl"><thead><tr><th>Date</th><th>Left</th><th>What</th><th>University</th><th>Done</th></tr></thead><tbody>
+    ${list.map(d => `<tr class="${d.done ? 'done' : ''}">
+      <td style="white-space:nowrap">${fmt(d.date)}</td><td>${chip(d)}</td><td>${esc(d.what)}</td>
+      <td>${d.uni ? `<a href="#" data-open="${esc(d.uni)}">${esc(uniName(d))}</a>` : esc(uniName(d))}</td>
+      <td style="white-space:nowrap"><input type="checkbox" data-done="${esc(d.id)}" ${d.done ? 'checked' : ''} aria-label="Done">
+        ${editable ? `<button class="link" data-act="del-dl" data-id="${esc(d.id)}">delete</button>` : ''}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+// ---------- university editor ----------
+function openUni(id) {
+  openId = id;
+  const u = uni(id), dls = S.deadlines.filter(d => d.uni === id).sort(byDate), link = href(u.website);
+  const field = (f, label, extra = '') => `<label>${label}<input data-f="${f}" value="${esc(u[f] ?? '')}" ${extra}></label>`;
+  const num = (f, label, extra) => `<label>${label}<input type="number" data-f="${f}" value="${esc(u[f] ?? '')}" ${extra}></label>`;
+  dlg.innerHTML = `
+    <div class="dlg-head"><input data-f="name" value="${esc(u.name)}" placeholder="University name" aria-label="University name">
+      <button class="primary" data-act="close">Done</button></div>
+    <div class="dlg-body">
+      <div class="fields" style="margin-top:12px">
+        ${field('country', 'Country')}${field('program', 'Major / program', 'placeholder="e.g. Law, Economics"')}
+        <label>Application round<select data-f="round">${opts(ROUNDS, u.round)}</select></label>
+        <label>Status<select data-f="status">${opts(STATUSES, u.status)}</select></label>
+        <label>Reach / target / safety<select data-f="tier">${opts(TIERS, u.tier)}</select></label>
+        <label><span>Website / portal${link ? ` (<a href="${esc(link)}" target="_blank" rel="noopener">open ↗</a>)` : ''}</span><input data-f="website" value="${esc(u.website)}" placeholder="e.g. harvard.edu"></label>
+      </div>
+
+      <h2>Admission data <span class="mute">— approximate, check the official site</span></h2>
+      <div class="fields">
+        ${num('admitRate', 'Acceptance rate (%)', 'step="0.1" min="0" max="100"')}
+        ${num('sat25', 'SAT 25th percentile', 'step="10" min="400" max="1600"')}
+        ${num('sat75', 'SAT 75th percentile', 'step="10" min="400" max="1600"')}
+        ${num('ieltsMin', 'IELTS minimum', 'step="0.5" min="0" max="9"')}
+      </div>
+      <div class="chance"><b>Your estimated chance: ${chanceChip(u)}</b>
+        ${S.profile.sat == null && S.profile.ielts == null ? '<span class="mute"> — add your SAT / IELTS under “My scores” on the Dashboard</span>' : ''}
+        <ul>${chance(u).why.map(w => `<li>${esc(w)}</li>`).join('')}
+          <li>Scores and acceptance rate only. Grades, essays, activities and recommendations can move this a lot either way.</li></ul></div>
+
+      <h2>Requirements <span class="mute">— does this university ask for it?</span></h2>
+      <div class="list">${u.checklist.map((c, i) => `<div>
+        <div class="grow">${esc(c.text)}</div>
+        <div class="seg" role="group" aria-label="Required for ${esc(c.text)}">
+          <button class="yes ${c.required === true ? 'on' : ''}" data-act="req" data-i="${i}" data-v="yes" aria-pressed="${c.required === true}">Yes</button>
+          <button class="no ${c.required === false ? 'on' : ''}" data-act="req" data-i="${i}" data-v="no" aria-pressed="${c.required === false}">No</button></div>
+        <label class="donebox"><input type="checkbox" data-ci="${i}" ${c.done ? 'checked' : ''} ${c.required === true ? '' : 'disabled'}> Done</label>
+        <button class="link" data-act="del-check" data-i="${i}" aria-label="Remove ${esc(c.text)}">✕</button></div>`).join('') || '<p class="empty">No requirements.</p>'}</div>
+      <form id="check-form" class="toolbar" style="margin-top:8px"><input name="text" placeholder="Add another requirement (e.g. Writing sample, CSS Profile)" required style="flex:1"><button class="primary">Add</button></form>
+
+      <h2>Deadlines</h2>
+      ${dls.length ? dlTable(dls, '', true) : '<p class="empty">No deadlines yet.</p>'}
+      <form id="uni-dl-form" class="toolbar" style="margin-top:8px">
+        <input type="date" name="date" required aria-label="Date"><input name="what" placeholder="What is due? (e.g. Application deadline)" required style="flex:1;min-width:180px"><button class="primary">Add</button></form>
+
+      <label class="full">Notes (portal login, scholarship amounts, reminders…)<textarea data-f="notes">${esc(u.notes)}</textarea></label>
+      <p style="margin-top:24px"><button class="link" data-act="del-uni">Delete this university</button></p>
+    </div>`;
+  if (!dlg.open) dlg.showModal();
+}
+
+// ---------- events ----------
+const view = document.getElementById('view'), dlg = document.getElementById('dlg');
+
+function render() {
+  const tab = location.hash.slice(1);
+  const name = pages[tab] ? tab : 'dashboard';
+  document.querySelectorAll('#tabs a').forEach(a => a.classList.toggle('on', a.hash === '#' + name));
+  view.innerHTML = pages[name]();
+  document.getElementById('today').textContent = new Date().toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short', year:'numeric'});
+}
+const commit = () => { save(); render(); };
+const reopen = () => { commit(); openUni(openId); };
+addEventListener('hashchange', render);
+
+function addDeadline(form, uniId) {
+  const f = new FormData(form);
+  S.deadlines.push({ id: 'd' + Date.now(), date: f.get('date'), what: f.get('what').trim(),
+                     uni: uniId ?? f.get('uni'), label: (f.get('label') || '').trim(), done: false });
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, [data-open]');
+  if (!t) return;
+  if (t.dataset.open && !t.dataset.act) { e.preventDefault(); return openUni(t.dataset.open); }
+  const act = t.dataset.act, u = uni(openId);
+  if (act === 'close') dlg.close();
+  if (act === 'add-uni') openSearch();
+  if (act === 'pick' || act === 'pick-new') {
+    const nu = act === 'pick' ? newUni(LIST[+t.dataset.i]) : newUni(null, document.getElementById('search').value.trim());
+    S.universities.push(nu); commit(); openUni(nu.id);
+  }
+  if (act === 'req') {
+    const c = u.checklist[+t.dataset.i], v = t.dataset.v === 'yes';
+    c.required = c.required === v ? null : v;  // clicking the active button again clears the answer
+    if (c.required !== true) c.done = false;
+    reopen();
+  }
+  if (act === 'del-check') { u.checklist.splice(+t.dataset.i, 1); reopen(); }
+  if (act === 'del-dl' && confirm('Delete this deadline?')) {
+    S.deadlines = S.deadlines.filter(d => d.id !== t.dataset.id); commit(); if (dlg.open) openUni(openId);
+  }
+  if (act === 'del-uni' && confirm(`Delete ${u.name || 'this university'} and its deadlines?`)) {
+    S.universities = S.universities.filter(x => x !== u); S.deadlines = S.deadlines.filter(d => d.uni !== u.id);
+    dlg.close();
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('[data-open][tabindex]')) openUni(e.target.dataset.open);
+  if (e.key === 'Enter' && e.target.id === 'search') document.querySelector('#results .result')?.click();
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const form = e.target;
+  if (form.id === 'dl-form') addDeadline(form);
+  if (form.id === 'uni-dl-form') addDeadline(form, openId);
+  if (form.id === 'check-form') uni(openId).checklist.push({ text: new FormData(form).get('text').trim(), required: true, done: false });
+  if (form.closest('dialog')) reopen(); else commit();
+});
+
+function onEdit(e) {
+  const t = e.target, u = uni(openId);
+  const val = t.type === 'checkbox' ? t.checked : t.type === 'number' ? (t.value === '' || isNaN(+t.value) ? null : +t.value) : t.value;
+  if (t.id === 'search') return showResults(t.value);
+  if (t.dataset.p) { S.profile[t.dataset.p] = val; save(); if (e.type === 'change') render(); return; }
+  if (t.dataset.f && u) {
+    u[t.dataset.f] = val;
+    if (t.type === 'number' && e.type === 'change') return reopen();  // refresh the chance estimate
+  }
+  else if (t.dataset.ci && u) { u.checklist[+t.dataset.ci].done = val; return reopen(); }
+  else if (t.dataset.done) { S.deadlines.find(d => d.id === t.dataset.done).done = val; commit(); if (dlg.open) openUni(openId); return; }
+  else if (t.id === 'showpast') views.showPast = val;
+  else if (['q', 'ft', 'fs'].includes(t.id)) {
+    views.filter[{q:'q', ft:'tier', fs:'status'}[t.id]] = val;
+    render(); if (t.id === 'q') { const q = document.getElementById('q'); q.focus(); q.setSelectionRange(99, 99); } return;
+  } else return;
+  save();
+  // Re-render on change, not on every keystroke, so text boxes keep focus while typing.
+  if (e.type === 'change') render();
+}
+document.addEventListener('input', e => { if (e.target.type !== 'checkbox' && !e.target.matches('select')) onEdit(e); });
+document.addEventListener('change', e => { if (e.target.type === 'checkbox' || e.target.matches('select') || e.target.dataset.p || dlg.contains(e.target)) onEdit(e); });
+dlg.addEventListener('close', () => {
+  const u = uni(openId);
+  if (u && !u.name.trim()) u.name = 'Untitled university';
+  openId = null; commit();
+});
+
+// ---------- backup ----------
+document.getElementById('export').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'}));
+  a.download = `uapplication-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+};
+document.getElementById('import').onchange = async e => {
+  try {
+    const s = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(s.universities) || !Array.isArray(s.deadlines)) throw new Error('not a tracker backup');
+    S = s; S.profile ||= { sat: null, ielts: null }; commit(); alert('Backup loaded.');
+  } catch (err) { alert('Could not load that file: ' + err.message); }
+  e.target.value = '';
+};
+document.getElementById('reset').onclick = () => {
+  if (confirm('Delete ALL universities and deadlines? Export a backup first if unsure.')) { S = { universities: [], deadlines: [], profile: S.profile }; commit(); }
+};
+
+// self-check
+console.assert(esc('<a "x">') === '&lt;a &quot;x&quot;&gt;', 'esc');
+console.assert(daysLeft('2999-01-01') > 0 && daysLeft('2000-01-01') < 0, 'daysLeft');
+console.assert(href('javascript:alert(1)') === '' && href('harvard.edu') === 'https://harvard.edu', 'href');
+{ const h = { admitRate: 4, sat25: 1500, sat75: 1580, ieltsMin: 7 };
+  console.assert(chance(h, { sat: 1600, ielts: 8 }).pct === 8 && chance(h, { sat: 1600, ielts: 8 }).tier === 'Reach', 'chance top scores stay Reach');
+  console.assert(chance(h, { sat: 1600, ielts: 6.5 }).pct === 0, 'chance below IELTS min');
+  console.assert(chance({ admitRate: 50, sat25: 1200, sat75: 1400 }, { sat: 1450, ielts: null }).tier === 'Safety', 'chance safety');
+  console.assert(chance({ admitRate: 50, sat25: 1200, sat75: 1400 }, { sat: 1000, ielts: null }).tier === 'Reach', 'chance low SAT'); }
+render();
+</script>
+</body>
+</html>
